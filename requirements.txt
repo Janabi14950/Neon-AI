@@ -1,0 +1,4 @@
+gradio
+SpeechRecognition
+pydub
+gTTS
