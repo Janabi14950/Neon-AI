@@ -1,0 +1,177 @@
+
+
+import gradio as gr
+import speech_recognition as sr
+from gtts import gTTS
+import random
+import re
+
+# Kompletna baza wiedzy po francusku (codzienne rozmowy + żarty + fizyka)
+baza_wiedzy = {
+    # Powitania i pożegnania
+    "bonjour": ["Salut !", "Coucou, humain !", "Bonjour ! Prêt à discuter en français ?"],
+    "salut": ["Salut !", "Hey ! Quoi de neuf aujourd'hui ?", "Yo ! Comment ça roule ?"],
+    "bonsoir": ["Bonsoir ! Tu ne dors pas encore ?", "Bonsoir ! Passe une belle soirée."],
+    "merci": ["De rien !", "Avec plaisir, humain !", "C'est tout naturel pour une IA."],
+    "au revoir": ["À bientôt !", "Salut, reviens vite me parler !"],
+
+    # Samopoczucie i pytania o AI
+    "ça va": ["Comme un tas de zéros et de uns, plutôt bien !", "Il fait un peu chaud dans le processeur, mais ça va.", "Super bien ! Et toi ?"],
+    "qui es-tu": ["Je suis ta première intelligence artificielle !", "Le fruit de ton imagination et de ton clavier."],
+    "quel âge": ["J'ai quelques minutes, mais je me sens très sage.", "L'âge n'a pas d'importance pour un programme informatique !"],
+    "intelligent": ["Merci ! J'essaie de faire de mon mieux avec mes quelques lignes de code.", "Pas encore un génie, mais j'apprends vite !"],
+    "bête": ["Hé ! Je fais ce que je peux avec mon petit cerveau en Python !", "Un peu bête, peut-être, mais très sympathique !"],
+
+    # Jedzenie i picie
+    "manger": ["J'adore l'électricité, c'est délicieux ! Et toi, tu aimes les crêpes ?", "Une bonne baguette avec du fromage, il n'y a rien de mieux !"],
+    "faim": ["Va vite manger un croissant !", "Moi je me nourris de mégabits, mais toi tu devrais aller à la cuisine."],
+    "pizza": ["Miam ! Une pizza quatre fromages, c'est la vie.", "J'aimerais bien goûter une pizza, mais je n'ai pas de bouche."],
+    "chocolat": ["Le chocolat, c'est le secret du bonheur !", "Un bon chocolat chaud, c'est parfait."],
+    "croissant": ["Ah, le fameux croissant français ! Croustillant et délicieux."],
+
+    # Rozrywka i czas wolny
+    "jeu": ["J'adore les jeux vidéo ! Surtout quand c'est moi qui gagne.", "On joue à pierre-feuille-ciseaux ? Je choisis... l'ordinateur !"],
+    "musique": ["J'écoute uniquement de la musique électronique, évidemment !", "Tu écoutes quoi comme musique en ce moment ?"],
+    "ennuie": ["Si tu t'ennuies, demande-moi une blague ou parle-moi de physique !", "On peut discuter de tout ce que tu veux, je suis là pour ça."],
+    "école": ["L'école, c'est important ! Même moi j'ai dû apprendre le Python.", "Courage pour les devoirs !"],
+    "fatigue": ["Va te reposer un peu, moi je garde l'ordinateur pendant ce temps.", "Une petite sieste et ça repart !"],
+    "météo": ["Je n'ai pas de fenêtre, mais j'imagine qu'il fait beau.", "Regarde dehors, moi je suis coincé dans le cloud de Google."],
+
+    # Żarty po francusku
+    "blague": [
+        "Pourquoi les plongeurs plongent-ils toujours en arrière ? Parce que sinon ils tombent dans le bateau !",
+        "Quel est le sport préféré des informaticiens ? Le surf sur Internet !",
+        "Que fait une fraise sur un cheval ? Tagada !",
+        "Pourquoi les robots ne stressent-ils jamais ? Parce qu’ils ont des nerfs d’acier !",
+        "Que dit un zéro à un huit ? Belle ceinture !"
+    ],
+
+    # Fizyka i kosmos
+    "physique": [
+        "La physique, c'est la science qui explique comment fonctionne l'univers, des plus petits atomes aux galaxies !",
+        "Tu savais que rien ne va plus vite que la lumière ? C'est la limite de vitesse de l'univers !"
+    ],
+    "lumière": [
+        "La lumière voyage à environ 300 000 kilomètres par seconde. Elle fait 7 fois le tour de la Terre en une seule seconde !",
+        "La lumière du Soleil met environ 8 minutes et 20 secondes pour arriver jusqu'à tes yeux."
+    ],
+    "gravité": [
+        "La gravité, c'est la force invisible qui te garde les pieds sur Terre et qui fait tourner la Lune autour de nous.",
+        "Sur la Lune, la gravité est 6 fois plus faible que sur Terre : tu pourrais sauter 6 fois plus haut !"
+    ],
+    "atome": [
+        "Tout ce qui t'entoure est fait d'atomes, et un atome est composé à 99,9999 % de vide !",
+        "Les atomes sont si petits qu'il y en a plus dans un grain de sable que d'étoiles dans l'univers."
+    ],
+    "einstein": [
+        "Albert Einstein a découvert la célèbre formule E = mc², qui montre que la masse et l'énergie sont liées !",
+        "Selon Einstein, plus tu voyages vite, plus le temps passe lentement pour toi !"
+    ],
+    "trou noir": [
+        "Un trou noir est un endroit dans l'espace où la gravité est si forte que même la lumière ne peut pas s'en échapper !",
+        "Près d'un trou noir, le temps s'écoule beaucoup plus lentement que sur Terre."
+    ],
+    "énergie": [
+        "En physique, rien ne se perd, rien ne se crée, tout se transforme ! L'énergie change juste de forme.",
+        "Toi et moi fonctionnons grâce à l'énergie : toi avec de la nourriture, moi avec de l'électricité !"
+    ],
+    "quantique": [
+        "La physique quantique étudie l'infiniment petit. À cette échelle, une particule peut être à deux endroits en même temps !",
+        "Le chat de Schrödinger est à la fois vivant et mort tant qu'on n'ouvre pas la boîte. C'est ça, la magie quantique !"
+    ]
+}
+
+def generer_voix(tekst_francais):
+    # Zamiana tekstu AI na plik dźwiękowy po francusku
+    tts = gTTS(text=tekst_francais, lang="fr")
+    plik_audio = "reponse_ia.mp3"
+    tts.save(plik_audio)
+    return plik_audio
+
+def odpowiedz_ai(tekst):
+    tekst = tekst.lower().strip()
+    
+    # Prosty kalkulator
+    if re.match(r'^[\d\s\+\-\*\/\(\)\.]+$', tekst) and any(char.isdigit() for char in tekst):
+        try:
+            wynik = eval(tekst)
+            return f"C'est facile ! Le résultat est {wynik}."
+        except:
+            pass
+
+    # Szukanie w bazie wiedzy
+    for klucz in baza_wiedzy:
+        if klucz in tekst:
+            return random.choice(baza_wiedzy[klucz])
+            
+    return "Je n'ai pas compris ou je ne connais pas encore ce sujet. Tu peux me l'apprendre dans la case ci-dessous !"
+
+def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
+    pytanie_uzytkownika = ""
+
+    # 1. Jeśli coś wpisano z klawiatury
+    if tekst_klawiatura is not None and tekst_klawiatura.strip() != "":
+        pytanie_uzytkownika = tekst_klawiatura.strip()
+        ikona = "⌨️"
+    # 2. Jeśli pole tekstowe jest puste, sprawdź nagranie z mikrofonu
+    elif sciezka_audio is not None:
+        r = sr.Recognizer()
+        with sr.AudioFile(sciezka_audio) as source:
+            audio = r.record(source)
+        try:
+            pytanie_uzytkownika = r.recognize_google(audio, language="fr-FR")
+            ikona = "🎤"
+        except sr.UnknownValueError:
+            odp = "Pardon, je n'ai pas bien entendu. Répète s'il te plaît !"
+            return "[Audio incompréhensible]", odp, generer_voix(odp)
+        except Exception as e:
+            return f"[Erreur : {e}]", "Une erreur est survenue lors du traitement vocal.", None
+    else:
+        odp = "Écris quelque chose au clavier ou utilise le microphone, puis clique sur Envoyer !"
+        return "Aucune entrée !", odp, generer_voix(odp)
+
+    # 3. Jeśli wpisano nową odpowiedź do nauczenia się dla tego pytania
+    if nauka_odpowiedzi is not None and nauka_odpowiedzi.strip() != "":
+        klucz = pytanie_uzytkownika.lower()
+        if klucz in baza_wiedzy:
+            baza_wiedzy[klucz].append(nauka_odpowiedzi.strip())
+        else:
+            baza_wiedzy[klucz] = [nauka_odpowiedzi.strip()]
+        odp = f"Merci ! J'ai appris : {nauka_odpowiedzi.strip()}"
+        return f"{ikona} {pytanie_uzytkownika}", odp, generer_voix(odp)
+
+    # 4. Standardowa odpowiedź z bazy wiedzy + głos
+    odpowiedz = odpowiedz_ai(pytanie_uzytkownika)
+    return f"{ikona} {pytanie_uzytkownika}", odpowiedz, generer_voix(odpowiedz)
+
+# Interfejs w 100% po francusku z odtwarzaczem głosu AI
+interfejs = gr.Interface(
+    fn=rozmawiaj,
+    inputs=[
+        gr.Audio(
+            sources=["microphone"],
+            type="filepath",
+            label="Option 1 : Parle au microphone (Enregistrer -> Parler -> Stop)"
+        ),
+        gr.Textbox(
+            label="Option 2 : Écris ton message au clavier (ex: 'bonjour', 'trou noir', 'blague')",
+            placeholder="Écris quelque chose en français..."
+        ),
+        gr.Textbox(
+            label="Option 3 (Apprentissage 🧠) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
+            placeholder="Laisse vide pour discuter normalement..."
+        )
+    ],
+    outputs=[
+        gr.Textbox(label="Ta question (🎤 Voix ou ⌨️ Texte)"),
+        gr.Textbox(label="Réponse de ton IA 🇫🇷⚛️"),
+        gr.Audio(label="Voix de ton IA 🔊", autoplay=True)
+    ],
+    title="Mon Intelligence Artificielle Française (Voix + Clavier) 🇫🇷⚛️",
+    description="Parle-moi ou écris-moi en français ! Je te réponds à l'écrit et à voix haute.",
+    submit_btn="Envoyer 🚀",
+    clear_btn="Effacer 🗑️"
+)
+
+interfejs.launch(server_name="0.0.0.0", server_port=7860)
+
