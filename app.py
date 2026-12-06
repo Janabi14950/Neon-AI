@@ -1,12 +1,12 @@
-
-
 import gradio as gr
 import speech_recognition as sr
 from gtts import gTTS
 import random
 import re
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
-# Kompletna baza wiedzy po francusku (codzienne rozmowy + żarty + fizyka)
+# Kompletna baza wiedzy po francusku (codzienne rozmowy + żarty + fizyka + kosmos)
 baza_wiedzy = {
     # Powitania i pożegnania
     "bonjour": ["Salut !", "Coucou, humain !", "Bonjour ! Prêt à discuter en français ?"],
@@ -35,7 +35,7 @@ baza_wiedzy = {
     "ennuie": ["Si tu t'ennuies, demande-moi une blague ou parle-moi de physique !", "On peut discuter de tout ce que tu veux, je suis là pour ça."],
     "école": ["L'école, c'est important ! Même moi j'ai dû apprendre le Python.", "Courage pour les devoirs !"],
     "fatigue": ["Va te reposer un peu, moi je garde l'ordinateur pendant ce temps.", "Une petite sieste et ça repart !"],
-    "météo": ["Je n'ai pas de fenêtre, mais j'imagine qu'il fait beau.", "Regarde dehors, moi je suis coincé dans le cloud de Google."],
+    "météo": ["Je n'ai pas de fenêtre, mais j'imagine qu'il fait beau.", "Regarde dehors, moi je suis coincé dans le cloud de Render."],
 
     # Żarty po francusku
     "blague": [
@@ -78,11 +78,15 @@ baza_wiedzy = {
     "quantique": [
         "La physique quantique étudie l'infiniment petit. À cette échelle, une particule peut être à deux endroits en même temps !",
         "Le chat de Schrödinger est à la fois vivant et mort tant qu'on n'ouvre pas la boîte. C'est ça, la magie quantique !"
+    ],
+    "espace": [
+        "Dans l'espace, il n'y a aucun son car il n'y a pas d'air pour transporter les vibrations !",
+        "Une journée sur Vénus est plus longue qu'une année entière sur Vénus !",
+        "Il y a plus d'étoiles dans l'univers que de grains de sable sur toutes les plages de la Terre."
     ]
 }
 
 def generer_voix(tekst_francais):
-    # Zamiana tekstu AI na plik dźwiękowy po francusku
     tts = gTTS(text=tekst_francais, lang="fr")
     plik_audio = "reponse_ia.mp3"
     tts.save(plik_audio)
@@ -91,15 +95,40 @@ def generer_voix(tekst_francais):
 def odpowiedz_ai(tekst):
     tekst = tekst.lower().strip()
     
-    # Prosty kalkulator
-    if re.match(r'^[\d\s\+\-\*\/\(\)\.]+$', tekst) and any(char.isdigit() for char in tekst):
+    # 1. Aktualna godzina (strefa czasowa Belgia / Europa)
+    if "heure" in tekst:
+        teraz = datetime.now(ZoneInfo("Europe/Brussels"))
+        return f"Il est exactement {teraz.hour} heures et {teraz.minute:02d} minutes !"
+
+    # 2. Aktualna data po francusku
+    if "date" in tekst or "quel jour" in tekst:
+        teraz = datetime.now(ZoneInfo("Europe/Brussels"))
+        dni = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+        miesiace = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+        dzien_tyg = dni[teraz.weekday()]
+        miesiac = miesiace[teraz.month - 1]
+        return f"Nous sommes le {dzien_tyg} {teraz.day} {miesiac} {teraz.year}."
+
+    # 3. Rzut monetą (Orzeł czy reszka)
+    if "pile ou face" in tekst:
+        wynik = random.choice(["Pile !", "Face !"])
+        return f"Je lance la pièce... C'est {wynik}"
+
+    # 4. Rzut kostką do gry (1-6)
+    if "dé" in tekst or "hasard" in tekst:
+        oczka = random.randint(1, 6)
+        return f"J'ai lancé le dé et j'ai obtenu un {oczka} !"
+
+    # 5. Ulepszony kalkulator (rozumie *, x, × oraz 'fois')
+    tekst_mat = tekst.replace("fois", "*").replace("×", "*").replace("x", "*")
+    if re.match(r'^[\d\s\+\-\*\/\(\)\.]+$', tekst_mat) and any(char.isdigit() for char in tekst_mat):
         try:
-            wynik = eval(tekst)
+            wynik = eval(tekst_mat)
             return f"C'est facile ! Le résultat est {wynik}."
         except:
             pass
 
-    # Szukanie w bazie wiedzy
+    # 6. Szukanie w bazie wiedzy
     for klucz in baza_wiedzy:
         if klucz in tekst:
             return random.choice(baza_wiedzy[klucz])
@@ -154,24 +183,25 @@ interfejs = gr.Interface(
             label="Option 1 : Parle au microphone (Enregistrer -> Parler -> Stop)"
         ),
         gr.Textbox(
-            label="Option 2 : Écris ton message au clavier (ex: 'bonjour', 'trou noir', 'blague')",
-            placeholder="Écris quelque chose en français..."
-        ),
-        gr.Textbox(
-            label="Option 3 (Apprentissage 🧠) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
-            placeholder="Laisse vide pour discuter normalement..."
-        )
-    ],
-    outputs=[
-        gr.Textbox(label="Ta question (🎤 Voix ou ⌨️ Texte)"),
-        gr.Textbox(label="Réponse de ton IA 🇫🇷⚛️"),
-        gr.Audio(label="Voix de ton IA 🔊", autoplay=True)
-    ],
-    title="Mon Intelligence Artificielle Française (Voix + Clavier) 🇫🇷⚛️",
-    description="Parle-moi ou écris-moi en français ! Je te réponds à l'écrit et à voix haute.",
-    submit_btn="Envoyer 🚀",
-    clear_btn="Effacer 🗑️"
-)
+            label="Option 2 : Écris ton message au clavier (ex: 'quelle heure est-il', 'quel jour sommes-nous', 'blague')",
 
+placeholder="Écris quelque chose en français..."
+),
+gr.Textbox(
+label="Option 3 (Apprentissage 🧠) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
+placeholder="Laisse vide pour discuter normalement..."
+)
+],
+outputs=[
+gr.Textbox(label="Ta question (🎤 Voix ou ⌨️ Texte)"),
+gr.Textbox(label="Réponse de ton IA 🇫🇷⚛️"),
+gr.Audio(label="Voix de ton IA 🔊", autoplay=True)
+],
+title="Mon Intelligence Artificielle Française (Voix + Clavier) 🇫🇷⚛️",
+description="Parle-moi ou écris-moi en français ! Je donne l'heure, la date, je fais des calculs et je te réponds à voix haute.",
+submit_btn="Envoyer 🚀",
+clear_btn="Effacer 🗑️"
+)
 interfejs.launch(server_name="0.0.0.0", server_port=7860)
+
 
