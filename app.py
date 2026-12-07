@@ -298,7 +298,7 @@ with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
                 placeholder="Pose une question ou cherche une définition en français..."
             )
             wejscie_nauka = gr.Textbox(
-                label="Option 3 (Apprentissage 🧠) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
+                label="Option 3 (Apprentissage ) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
                 placeholder="Laisse vide pour discuter normalement..."
             )
             with gr.Row():
