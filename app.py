@@ -233,7 +233,7 @@ def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
     # 4. Zwrócenie odpowiedzi z dynamicznym autoplay (True dla głosu, False dla klawiatury)
     odpowiedz = odpowiedz_ai(pytanie_uzytkownika)
     return f"{ikona} {pytanie_uzytkownika}", odpowiedz, gr.Audio(value=generer_voix(odpowiedz), autoplay=uzyto_mikrofonu)
-
+interfejs = gr.Interface(
     fn=rozmawiaj,
     inputs=[
         gr.Audio(
