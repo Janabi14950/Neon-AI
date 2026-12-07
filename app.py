@@ -286,33 +286,127 @@ neon_logo_html = """
 with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
     gr.HTML(neon_logo_html)
     
-    with gr.Row():
-        with gr.Column():
-            wejscie_audio = gr.Audio(
-                sources=["microphone"],
-                type="filepath",
-                label="Option 1 : Parle au microphone (Enregistrer -> Parler -> Stop)"
-            )
-            wejscie_tekst = gr.Textbox(
-                label="Option 2 : Écris ton message (ex: 'qui est Napoléon', 'définition de galaxie', 'quelle heure est-il')",
-                placeholder="Pose une question ou cherche une définition en français..."
-            )
-            wejscie_nauka = gr.Textbox(
-                label="Option 3 (Apprentissage ) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
-                placeholder="Laisse vide pour discuter normalement..."
-            )
-            with gr.Row():
-                btn_wyczysc = gr.Button("Effacer 🗑️")
-                btn_wyslij = gr.Button("Envoyer 🚀", variant="primary")
-                
-        with gr.Column():
-            wyjscie_pytanie = gr.Textbox(label="Ta question pour Neon-AI")
-            wyjscie_odpowiedz = gr.Textbox(label="Réponse de Neon-AI", lines=5)
-            wyjscie_glos = gr.Audio(label="Voix de ton IA 🔊")
+   neon_logo_html = """
+neon_logo_html = """
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 20px;">
+    <div style="
+        background-color: #05050a;
+        border: 3px solid #7b2cbf;
+        border-radius: 18px;
+        box-shadow: 0 0 15px #3a86ff, 0 0 30px #7b2cbf, inset 0 0 15px #3a86ff;
+        padding: 22px 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Segoe UI', Arial, sans-serif;
+    ">
+        <div style="
+            font-size: 46px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #00f5d4, #3a86ff, #9d4edd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(157, 78, 221, 0.8));
+            line-height: 1.1;
+        ">Neon-AI</div>
+    </div>
+    <h1 style="margin-top: 15px; text-align: center;">Bienvenue sur Neon-AI ⚛️</h1>
+</div>
+"""
 
+"""
+
+def rozmawiaj_z_ustawieniami(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi, zapisane_ustawienia):
+    pytanie_uzytkownika, odpowiedz, audio_wynik = rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi)
+    
+    # Sprawdzenie zapisanego trybu głosu z pamięci przeglądarki
+    tryb_glosu = zapisane_ustawienia.get("tryb_glosu", "micro_uniquement")
+    
+    if audio_wynik is not None and hasattr(audio_wynik, "value"):
+        if tryb_glosu == "toujours":
+            audio_wynik = gr.Audio(value=audio_wynik.value, autoplay=True)
+        elif tryb_glosu == "jamais":
+            audio_wynik = gr.Audio(value=audio_wynik.value, autoplay=False)
+            
+    return pytanie_uzytkownika, odpowiedz, audio_wynik
+
+def zapisz_ustawienia(tryb_glosu, imie):
+    nowe_ustawienia = {"tryb_glosu": tryb_glosu, "imie": imie}
+    return nowe_ustawienia, "✅ Paramètres enregistrés dans ton navigateur !"
+
+def wczytaj_ustawienia(zapisane_ustawienia):
+    return (
+        zapisane_ustawienia.get("tryb_glosu", "micro_uniquement"),
+        zapisane_ustawienia.get("imie", "")
+    )
+
+with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
+    # Pamięć przeglądarki (przetrwa odświeżenie strony F5 i uśpienie serwera)
+    pamiec_przegladarki = gr.BrowserState({"tryb_glosu": "micro_uniquement", "imie": ""})
+    
+    gr.HTML(neon_logo_html)
+    
+    with gr.Tabs():
+        # ZAKŁADKA 1: Rozmowa z AI
+        with gr.Tab("Discussion 💬"):
+            with gr.Row():
+                with gr.Column():
+                    wejscie_audio = gr.Audio(
+                        sources=["microphone"],
+                        type="filepath",
+                        label="Option 1 : Parle au microphone (Enregistrer -> Parler -> Stop)"
+                    )
+                    wejscie_tekst = gr.Textbox(
+                        label="Option 2 : Écris ton message",
+                        placeholder="Pose une question ou cherche une définition en français..."
+                    )
+                    wejscie_nauka = gr.Textbox(
+                        label="Option 3 (Apprentissage 🧠) : Apprends-moi une nouvelle réponse",
+                        placeholder="Laisse vide pour discuter normalement..."
+                    )
+                    with gr.Row():
+                        btn_wyczysc = gr.Button("Effacer 🗑️")
+                        btn_wyslij = gr.Button("Envoyer 🚀", variant="primary")
+                        
+                with gr.Column():
+                    wyjscie_pytanie = gr.Textbox(label="Ta question pour Neon-AI")
+                    wyjscie_odpowiedz = gr.Textbox(label="Réponse de Neon-AI", lines=5)
+                    wyjscie_glos = gr.Audio(label="Voix de ton IA 🔊")
+
+        # ZAKŁADKA 2: Ustawienia (zapisywane na stałe w przeglądarce)
+        with gr.Tab("Paramètres ⚙️"):
+            wybor_glosu = gr.Radio(
+                choices=[
+                    ("Uniquement quand je parle au micro", "micro_uniquement"),
+                    ("Toujours lire les réponses à voix haute", "toujours"),
+                    ("Jamais (je clique moi-même sur Play)", "jamais")
+                ],
+                value="micro_uniquement",
+                label="Lecture automatique de la voix de Neon-AI 🔊"
+            )
+            pole_imie = gr.Textbox(label="Ton prénom (optionnel)", placeholder="Ex: Alex")
+            btn_zapisz = gr.Button("Enregistrer les paramètres 💾", variant="primary")
+            status_zapisu = gr.Markdown("")
+
+    # Wczytanie zapisanych ustawień przy każdym otwarciu lub odświeżeniu strony
+    interfejs.load(
+        fn=wczytaj_ustawienia,
+        inputs=[pamiec_przegladarki],
+        outputs=[wybor_glosu, pole_imie]
+    )
+
+    # Zapisanie ustawień po kliknięciu przycisku
+    btn_zapisz.click(
+        fn=zapisz_ustawienia,
+        inputs=[wybor_glosu, pole_imie],
+        outputs=[pamiec_przegladarki, status_zapisu]
+    )
+
+    # Obsługa rozmowy z uwzględnieniem zapisanych ustawień
     btn_wyslij.click(
-        fn=rozmawiaj,
-        inputs=[wejscie_audio, wejscie_tekst, wejscie_nauka],
+        fn=rozmawiaj_z_ustawieniami,
+        inputs=[wejscie_audio, wejscie_tekst, wejscie_nauka, pamiec_przegladarki],
         outputs=[wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
     )
     
@@ -321,8 +415,60 @@ with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
         inputs=None,
         outputs=[wejscie_audio, wejscie_tekst, wejscie_nauka, wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
     )
+       inputs=[wybor_glosu, pole_imie],
+        outputs=[pamiec_przegladarki, status_zapisu]
+    )
 
+    # Obsługa rozmowy z uwzględnieniem zapisanych ustawień
+    btn_wyslij.click(
+        fn=rozmawiaj_z_ustawieniami,
+        inputs=[wejscie_audio, wejscie_tekst, wejscie_nauka, pamiec_przegladarki],
+        outputs=[wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
+    )
+    
+    btn_wyczysc.click(
+        fn=lambda: (None, "", "", "", "", None),
+        inputs=None,
+        outputs=[wejscie_audio, wejscie_tekst, wejscie_nauka, wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
+    )
+       inputs=[wybor_glosu, pole_imie],
+        outputs=[pamiec_przegladarki, status_zapisu]
+    )
+
+    # Obsługa rozmowy z uwzględnieniem zapisanych ustawień
+    btn_wyslij.click(
+        fn=rozmawiaj_z_ustawieniami,
+        inputs=[wejscie_audio, wejscie_tekst, wejscie_nauka, pamiec_przegladarki],
+        outputs=[wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
+    )
+    
+    btn_wyczysc.click(
+        fn=lambda: (None, "", "", "", "", None),
+        inputs=None,
+        outputs=[wejscie_audio, wejscie_tekst, wejscie_nauka, wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
+    )
+# Generowanie oficjalnej ikony aplikacji (favicon) dla przeglądarki Edge i ekranu głównego
+ikona_svg = """<svg xmlns="http://w3.org" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="neonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f5d4"/>
+      <stop offset="50%" stop-color="#3a86ff"/>
+      <stop offset="100%" stop-color="#9d4edd"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="44" fill="#05050a" stroke="#7b2cbf" stroke-width="10" filter="url(#glow)"/>
+  <text x="128" y="142" font-family="Arial, sans-serif" font-weight="900" font-size="52" fill="url(#neonGrad)" text-anchor="middle" filter="url(#glow)">Neon-AI</text>
+</svg>"""
+
+with open("favicon.svg", "w", encoding="utf-8") as f:
+    f.write(ikona_svg)
 interfejs.launch(server_name="0.0.0.0", server_port=7860)
 
 
-  
