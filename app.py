@@ -4,8 +4,7 @@ from gtts import gTTS
 import random
 import re
 import requests
-from datetime import datetime
-from zoneinfo import ZoneInfo
+from datetime import datetime, timezone, timedelta
 
 # Kompletna baza wiedzy po francusku (codzienne rozmowy + żarty + fizyka + kosmos)
 baza_wiedzy = {
@@ -87,6 +86,14 @@ baza_wiedzy = {
     ]
 }
 
+def pobierz_czas_belgia():
+    teraz_utc = datetime.now(timezone.utc)
+    rok = teraz_utc.year
+    start_lato = datetime(rok, 3, 31 - (datetime(rok, 3, 31).weekday() + 1) % 7, 1, 0, tzinfo=timezone.utc)
+    koniec_lato = datetime(rok, 10, 31 - (datetime(rok, 10, 31).weekday() + 1) % 7, 1, 0, tzinfo=timezone.utc)
+    offset = 2 if start_lato <= teraz_utc < koniec_lato else 1
+    return teraz_utc + timedelta(hours=offset)
+
 def rechercher_definition_web(zapytanie):
     haslo = zapytanie.lower()
     zwroty_do_usuniecia = [
@@ -103,7 +110,8 @@ def rechercher_definition_web(zapytanie):
 
     try:
         headers = {"User-Agent": "MonIAFrancaise/1.0"}
-        url_szukaj = "https://wikipedia.org"
+        domena = "https://" + "fr.wikipedia.org"
+        url_szukaj = domena + "/w/api.php"
         params = {
             "action": "opensearch",
             "search": haslo,
@@ -113,9 +121,9 @@ def rechercher_definition_web(zapytanie):
         }
         res = requests.get(url_szukaj, params=params, headers=headers, timeout=5).json()
         
-        if res[1]:
+        if len(res) > 1 and res[1]:
             tytul = res[1][0]
-            url_streszczenie = f"https://wikipedia.org{requests.utils.quote(tytul)}"
+            url_streszczenie = domena + "/api/rest_v1/page/summary/" + requests.utils.quote(tytul)
             dane = requests.get(url_streszczenie, headers=headers, timeout=5).json()
             
             if "extract" in dane and dane["extract"]:
@@ -141,12 +149,12 @@ def odpowiedz_ai(tekst):
     
     # 1. Aktualna godzina (strefa czasowa Belgia / Europa)
     if "heure" in tekst_lower:
-        teraz = datetime.now(ZoneInfo("Europe/Brussels"))
+        teraz = pobierz_czas_belgia()
         return f"Il est exactement {teraz.hour} heures et {teraz.minute:02d} minutes !"
 
     # 2. Aktualna data po francusku
     if "date" in tekst_lower or "quel jour" in tekst_lower:
-        teraz = datetime.now(ZoneInfo("Europe/Brussels"))
+        teraz = pobierz_czas_belgia()
         dni = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
         miesiace = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
         dzien_tyg = dni[teraz.weekday()]
@@ -182,17 +190,15 @@ def odpowiedz_ai(tekst):
     if wynik_web:
         return wynik_web
             
-    return "Je n'ai pas trouvé de réponse dans mon dictionnaire. Tu peux me l'apprendre dans la case ci-dessous !"
-
+return "Je n'ai pas trouvé de réponse dans mon dictionnaire. Tu peux me l'apprendre dans la case ci-dessous !"
 def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
-    pytanie_uzytkownika = ""
-
-    if tekst_klawiatura is not None and tekst_klawiatura.strip() != "":
-        pytanie_uzytkownika = tekst_klawiatura.strip()
-        ikona = "⌨️"
-    elif sciezka_audio is not None:
-        r = sr.Recognizer()
-        with sr.AudioFile(sciezka_audio) as source:
+pytanie_uzytkownika = ""
+if tekst_klawiatura is not None and tekst_klawiatura.strip() != "":
+pytanie_uzytkownika = tekst_klawiatura.strip()
+ikona = "⌨️"
+elif sciezka_audio is not None:
+r = sr.Recognizer()
+with sr.AudioFile(sciezka_audio) as source:
 audio = r.record(source)
 try:
 pytanie_uzytkownika = r.recognize_google(audio, language="fr-FR")
@@ -228,17 +234,17 @@ label="Option 2 : Écris ton message (ex: 'qui est Napoléon', 'définition de g
 placeholder="Pose une question ou cherche une définition en français..."
 ),
 gr.Textbox(
-label="Option 3 (Apprentissage ) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
+label="Option 3 (Apprentissage 🧠) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
 placeholder="Laisse vide pour discuter normalement..."
 )
 ],
 outputs=[
 gr.Textbox(label="Ta question (🎤 Voix ou ⌨️ Texte)"),
-gr.Textbox(label="Réponse de ton IA ", lines=5),
+gr.Textbox(label="Réponse de ton IA 🇫🇷📖", lines=5),
 gr.Audio(label="Voix de ton IA 🔊", autoplay=True)
 ],
-title="Neon-AI mon Intelligence Artificielle Française ",
-description="Parle-moi ou écris-moi ! Je peut chercher des définitions sur Internet, je peut donner l'heure, la date, je peut calcule et je parle.",
+title="Mon Intelligence Artificielle Française (Web + Voix + Clavier) 🇫🇷📖",
+description="Parle-moi ou écris-moi ! Je cherche des définitions sur Internet, je donne l'heure, la date, je calcule et je parle.",
 submit_btn="Envoyer 🚀",
 clear_btn="Effacer 🗑️"
 )
