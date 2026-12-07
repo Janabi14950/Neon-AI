@@ -190,62 +190,68 @@ def odpowiedz_ai(tekst):
     if wynik_web:
         return wynik_web
             
-return "Je n'ai pas trouvé de réponse dans mon dictionnaire. Tu peux me l'apprendre dans la case ci-dessous !"
+    return "Je n'ai pas trouvé de réponse dans mon dictionnaire. Tu peux me l'apprendre dans la case ci-dessous !"
+
 def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
-pytanie_uzytkownika = ""
-if tekst_klawiatura is not None and tekst_klawiatura.strip() != "":
-pytanie_uzytkownika = tekst_klawiatura.strip()
-ikona = "⌨️"
-elif sciezka_audio is not None:
-r = sr.Recognizer()
-with sr.AudioFile(sciezka_audio) as source:
-audio = r.record(source)
-try:
-pytanie_uzytkownika = r.recognize_google(audio, language="fr-FR")
-ikona = "🎤"
-except sr.UnknownValueError:
-odp = "Pardon, je n'ai pas bien entendu. Répète s'il te plaît !"
-return "[Audio incompréhensible]", odp, generer_voix(odp)
-except Exception as e:
-return f"[Erreur : {e}]", "Une erreur est survenue lors du traitement vocal.", None
-else:
-odp = "Écris quelque chose au clavier ou utilise le microphone, puis clique sur Envoyer !"
-return "Aucune entrée !", odp, generer_voix(odp)
-if nauka_odpowiedzi is not None and nauka_odpowiedzi.strip() != "":
-klucz = pytanie_uzytkownika.lower()
-if klucz in baza_wiedzy:
-baza_wiedzy[klucz].append(nauka_odpowiedzi.strip())
-else:
-baza_wiedzy[klucz] = [nauka_odpowiedzi.strip()]
-odp = f"Merci ! J'ai appris : {nauka_odpowiedzi.strip()}"
-return f"{ikona} {pytanie_uzytkownika}", odp, generer_voix(odp)
-odpowiedz = odpowiedz_ai(pytanie_uzytkownika)
-return f"{ikona} {pytanie_uzytkownika}", odpowiedz, generer_voix(odpowiedz)
+    pytanie_uzytkownika = ""
+
+    if tekst_klawiatura is not None and tekst_klawiatura.strip() != "":
+        pytanie_uzytkownika = tekst_klawiatura.strip()
+        ikona = "⌨️"
+    elif sciezka_audio is not None:
+        r = sr.Recognizer()
+        with sr.AudioFile(sciezka_audio) as source:
+            audio = r.record(source)
+        try:
+            pytanie_uzytkownika = r.recognize_google(audio, language="fr-FR")
+            ikona = "🎤"
+        except sr.UnknownValueError:
+            odp = "Pardon, je n'ai pas bien entendu. Répète s'il te plaît !"
+            return "[Audio incompréhensible]", odp, generer_voix(odp)
+        except Exception as e:
+            return f"[Erreur : {e}]", "Une erreur est survenue lors du traitement vocal.", None
+    else:
+        odp = "Écris quelque chose au clavier ou utilise le microphone, puis clique sur Envoyer !"
+        return "Aucune entrée !", odp, generer_voix(odp)
+
+    if nauka_odpowiedzi is not None and nauka_odpowiedzi.strip() != "":
+        klucz = pytanie_uzytkownika.lower()
+        if klucz in baza_wiedzy:
+            baza_wiedzy[klucz].append(nauka_odpowiedzi.strip())
+        else:
+            baza_wiedzy[klucz] = [nauka_odpowiedzi.strip()]
+        odp = f"Merci ! J'ai appris : {nauka_odpowiedzi.strip()}"
+        return f"{ikona} {pytanie_uzytkownika}", odp, generer_voix(odp)
+
+    odpowiedz = odpowiedz_ai(pytanie_uzytkownika)
+    return f"{ikona} {pytanie_uzytkownika}", odpowiedz, generer_voix(odpowiedz)
+
 interfejs = gr.Interface(
-fn=rozmawiaj,
-inputs=[
-gr.Audio(
-sources=["microphone"],
-type="filepath",
-label="Option 1 : Parle au microphone (Enregistrer -> Parler -> Stop)"
-),
-gr.Textbox(
-label="Option 2 : Écris ton message (ex: 'qui est Napoléon', 'définition de galaxie', 'quelle heure est-il')",
-placeholder="Pose une question ou cherche une définition en français..."
-),
-gr.Textbox(
-label="Option 3 (Apprentissage 🧠) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
-placeholder="Laisse vide pour discuter normalement..."
+    fn=rozmawiaj,
+    inputs=[
+        gr.Audio(
+            sources=["microphone"],
+            type="filepath",
+            label="Option 1 : Parle au microphone (Enregistrer -> Parler -> Stop)"
+        ),
+        gr.Textbox(
+            label="Option 2 : Écris ton message (ex: 'qui est Napoléon', 'définition de galaxie', 'quelle heure est-il')",
+            placeholder="Pose une question ou cherche une définition en français..."
+        ),
+        gr.Textbox(
+            label="Option 3 (Apprentissage 🧠) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
+            placeholder="Laisse vide pour discuter normalement..."
+        )
+    ],
+    outputs=[
+        gr.Textbox(label="Ta question (🎤 Voix ou ⌨️ Texte)"),
+        gr.Textbox(label="Réponse de ton IA 🇫🇷📖", lines=5),
+        gr.Audio(label="Voix de ton IA 🔊", autoplay=True)
+    ],
+    title="Mon Intelligence Artificielle Française (Web + Voix + Clavier) 🇫🇷📖",
+    description="Parle-moi ou écris-moi ! Je cherche des définitions sur Internet, je donne l'heure, la date, je calcule et je parle.",
+    submit_btn="Envoyer 🚀",
+    clear_btn="Effacer 🗑️"
 )
-],
-outputs=[
-gr.Textbox(label="Ta question (🎤 Voix ou ⌨️ Texte)"),
-gr.Textbox(label="Réponse de ton IA 🇫🇷📖", lines=5),
-gr.Audio(label="Voix de ton IA 🔊", autoplay=True)
-],
-title="Mon Intelligence Artificielle Française (Web + Voix + Clavier) 🇫🇷📖",
-description="Parle-moi ou écris-moi ! Je cherche des définitions sur Internet, je donne l'heure, la date, je calcule et je parle.",
-submit_btn="Envoyer 🚀",
-clear_btn="Effacer 🗑️"
-)
+
 interfejs.launch(server_name="0.0.0.0", server_port=7860)
