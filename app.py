@@ -188,16 +188,16 @@ interfejs = gr.Interface(
 placeholder="Écris quelque chose en français..."
 ),
 gr.Textbox(
-label="Option 3 (Apprentissage 🧠) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
+label="Option 3 (Apprentissage ) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
 placeholder="Laisse vide pour discuter normalement..."
 )
 ],
 outputs=[
 gr.Textbox(label="Ta question (🎤 Voix ou ⌨️ Texte)"),
-gr.Textbox(label="Réponse de ton IA 🇫🇷⚛️"),
+gr.Textbox(label="Réponse de ton IA "),
 gr.Audio(label="Voix de ton IA 🔊", autoplay=True)
 ],
-title="Mon Intelligence Artificielle Française (Voix + Clavier) 🇫🇷⚛️",
+title="Mon Intelligence Artificielle Française (Voix + Clavier) ",
 description="Parle-moi ou écris-moi en français ! Je donne l'heure, la date, je fais des calculs et je te réponds à voix haute.",
 submit_btn="Envoyer 🚀",
 clear_btn="Effacer 🗑️"
