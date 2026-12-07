@@ -3,6 +3,7 @@ import speech_recognition as sr
 from gtts import gTTS
 import random
 import re
+import requests
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -86,22 +87,65 @@ baza_wiedzy = {
     ]
 }
 
+def rechercher_definition_web(zapytanie):
+    haslo = zapytanie.lower()
+    zwroty_do_usuniecia = [
+        "c'est quoi ", "qu'est-ce que ", "qu'est-ce qu'", "définition de ",
+        "définition du ", "définition d'", "définition ", "qui est ",
+        "cherche ", "recherche ", "explique ", "parle-moi de ", "parle-moi du ", "parle-moi d'"
+    ]
+    for zwrot in zwroty_do_usuniecia:
+        haslo = haslo.replace(zwrot, "")
+    haslo = haslo.replace("?", "").replace("!", "").strip()
+
+    if len(haslo) < 2:
+        return None
+
+    try:
+        headers = {"User-Agent": "MonIAFrancaise/1.0"}
+        url_szukaj = "https://wikipedia.org"
+        params = {
+            "action": "opensearch",
+            "search": haslo,
+            "limit": 1,
+            "namespace": 0,
+            "format": "json"
+        }
+        res = requests.get(url_szukaj, params=params, headers=headers, timeout=5).json()
+        
+        if res[1]:
+            tytul = res[1][0]
+            url_streszczenie = f"https://wikipedia.org{requests.utils.quote(tytul)}"
+            dane = requests.get(url_streszczenie, headers=headers, timeout=5).json()
+            
+            if "extract" in dane and dane["extract"]:
+                zdania = dane["extract"].split(". ")
+                krotka_definicja = ". ".join(zdania[:2])
+                if not krotka_definicja.endswith("."):
+                    krotka_definicja += "."
+                return f"📖 D'après mon dictionnaire en ligne ({tytul}) : {krotka_definicja}"
+    except Exception:
+        pass
+        
+    return None
+
 def generer_voix(tekst_francais):
-    tts = gTTS(text=tekst_francais, lang="fr")
+    czysty_tekst = re.sub(r'[^\w\s\.,!\?\-\'àâäéèêëîïôöùûüçÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ:()²%]', '', tekst_francais)
+    tts = gTTS(text=czysty_tekst, lang="fr")
     plik_audio = "reponse_ia.mp3"
     tts.save(plik_audio)
     return plik_audio
 
 def odpowiedz_ai(tekst):
-    tekst = tekst.lower().strip()
+    tekst_lower = tekst.lower().strip()
     
     # 1. Aktualna godzina (strefa czasowa Belgia / Europa)
-    if "heure" in tekst:
+    if "heure" in tekst_lower:
         teraz = datetime.now(ZoneInfo("Europe/Brussels"))
         return f"Il est exactement {teraz.hour} heures et {teraz.minute:02d} minutes !"
 
     # 2. Aktualna data po francusku
-    if "date" in tekst or "quel jour" in tekst:
+    if "date" in tekst_lower or "quel jour" in tekst_lower:
         teraz = datetime.now(ZoneInfo("Europe/Brussels"))
         dni = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
         miesiace = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
@@ -110,17 +154,17 @@ def odpowiedz_ai(tekst):
         return f"Nous sommes le {dzien_tyg} {teraz.day} {miesiac} {teraz.year}."
 
     # 3. Rzut monetą (Orzeł czy reszka)
-    if "pile ou face" in tekst:
+    if "pile ou face" in tekst_lower:
         wynik = random.choice(["Pile !", "Face !"])
         return f"Je lance la pièce... C'est {wynik}"
 
     # 4. Rzut kostką do gry (1-6)
-    if "dé" in tekst or "hasard" in tekst:
+    if "dé" in tekst_lower or "hasard" in tekst_lower:
         oczka = random.randint(1, 6)
         return f"J'ai lancé le dé et j'ai obtenu un {oczka} !"
 
     # 5. Ulepszony kalkulator (rozumie *, x, × oraz 'fois')
-    tekst_mat = tekst.replace("fois", "*").replace("×", "*").replace("x", "*")
+    tekst_mat = tekst_lower.replace("fois", "*").replace("×", "*").replace("x", "*")
     if re.match(r'^[\d\s\+\-\*\/\(\)\.]+$', tekst_mat) and any(char.isdigit() for char in tekst_mat):
         try:
             wynik = eval(tekst_mat)
@@ -128,64 +172,60 @@ def odpowiedz_ai(tekst):
         except:
             pass
 
-    # 6. Szukanie w bazie wiedzy
+    # 6. Szukanie w lokalnej bazie wiedzy
     for klucz in baza_wiedzy:
-        if klucz in tekst:
+        if klucz in tekst_lower:
             return random.choice(baza_wiedzy[klucz])
+
+    # 7. Przeszukiwanie internetu (słownik / encyklopedia francuska)
+    wynik_web = rechercher_definition_web(tekst)
+    if wynik_web:
+        return wynik_web
             
-    return "Je n'ai pas compris ou je ne connais pas encore ce sujet. Tu peux me l'apprendre dans la case ci-dessous !"
+    return "Je n'ai pas trouvé de réponse dans mon dictionnaire. Tu peux me l'apprendre dans la case ci-dessous !"
 
 def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
     pytanie_uzytkownika = ""
 
-    # 1. Jeśli coś wpisano z klawiatury
     if tekst_klawiatura is not None and tekst_klawiatura.strip() != "":
         pytanie_uzytkownika = tekst_klawiatura.strip()
         ikona = "⌨️"
-    # 2. Jeśli pole tekstowe jest puste, sprawdź nagranie z mikrofonu
     elif sciezka_audio is not None:
         r = sr.Recognizer()
         with sr.AudioFile(sciezka_audio) as source:
-            audio = r.record(source)
-        try:
-            pytanie_uzytkownika = r.recognize_google(audio, language="fr-FR")
-            ikona = "🎤"
-        except sr.UnknownValueError:
-            odp = "Pardon, je n'ai pas bien entendu. Répète s'il te plaît !"
-            return "[Audio incompréhensible]", odp, generer_voix(odp)
-        except Exception as e:
-            return f"[Erreur : {e}]", "Une erreur est survenue lors du traitement vocal.", None
-    else:
-        odp = "Écris quelque chose au clavier ou utilise le microphone, puis clique sur Envoyer !"
-        return "Aucune entrée !", odp, generer_voix(odp)
-
-    # 3. Jeśli wpisano nową odpowiedź do nauczenia się dla tego pytania
-    if nauka_odpowiedzi is not None and nauka_odpowiedzi.strip() != "":
-        klucz = pytanie_uzytkownika.lower()
-        if klucz in baza_wiedzy:
-            baza_wiedzy[klucz].append(nauka_odpowiedzi.strip())
-        else:
-            baza_wiedzy[klucz] = [nauka_odpowiedzi.strip()]
-        odp = f"Merci ! J'ai appris : {nauka_odpowiedzi.strip()}"
-        return f"{ikona} {pytanie_uzytkownika}", odp, generer_voix(odp)
-
-    # 4. Standardowa odpowiedź z bazy wiedzy + głos
-    odpowiedz = odpowiedz_ai(pytanie_uzytkownika)
-    return f"{ikona} {pytanie_uzytkownika}", odpowiedz, generer_voix(odpowiedz)
-
-# Interfejs w 100% po francusku z odtwarzaczem głosu AI
+audio = r.record(source)
+try:
+pytanie_uzytkownika = r.recognize_google(audio, language="fr-FR")
+ikona = "🎤"
+except sr.UnknownValueError:
+odp = "Pardon, je n'ai pas bien entendu. Répète s'il te plaît !"
+return "[Audio incompréhensible]", odp, generer_voix(odp)
+except Exception as e:
+return f"[Erreur : {e}]", "Une erreur est survenue lors du traitement vocal.", None
+else:
+odp = "Écris quelque chose au clavier ou utilise le microphone, puis clique sur Envoyer !"
+return "Aucune entrée !", odp, generer_voix(odp)
+if nauka_odpowiedzi is not None and nauka_odpowiedzi.strip() != "":
+klucz = pytanie_uzytkownika.lower()
+if klucz in baza_wiedzy:
+baza_wiedzy[klucz].append(nauka_odpowiedzi.strip())
+else:
+baza_wiedzy[klucz] = [nauka_odpowiedzi.strip()]
+odp = f"Merci ! J'ai appris : {nauka_odpowiedzi.strip()}"
+return f"{ikona} {pytanie_uzytkownika}", odp, generer_voix(odp)
+odpowiedz = odpowiedz_ai(pytanie_uzytkownika)
+return f"{ikona} {pytanie_uzytkownika}", odpowiedz, generer_voix(odpowiedz)
 interfejs = gr.Interface(
-    fn=rozmawiaj,
-    inputs=[
-        gr.Audio(
-            sources=["microphone"],
-            type="filepath",
-            label="Option 1 : Parle au microphone (Enregistrer -> Parler -> Stop)"
-        ),
-        gr.Textbox(
-            label="Option 2 : Écris ton message au clavier (ex: 'quelle heure est-il', 'quel jour sommes-nous', 'blague')",
-
-placeholder="Écris quelque chose en français..."
+fn=rozmawiaj,
+inputs=[
+gr.Audio(
+sources=["microphone"],
+type="filepath",
+label="Option 1 : Parle au microphone (Enregistrer -> Parler -> Stop)"
+),
+gr.Textbox(
+label="Option 2 : Écris ton message (ex: 'qui est Napoléon', 'définition de galaxie', 'quelle heure est-il')",
+placeholder="Pose une question ou cherche une définition en français..."
 ),
 gr.Textbox(
 label="Option 3 (Apprentissage ) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
@@ -194,14 +234,12 @@ placeholder="Laisse vide pour discuter normalement..."
 ],
 outputs=[
 gr.Textbox(label="Ta question (🎤 Voix ou ⌨️ Texte)"),
-gr.Textbox(label="Réponse de ton IA "),
+gr.Textbox(label="Réponse de ton IA ", lines=5),
 gr.Audio(label="Voix de ton IA 🔊", autoplay=True)
 ],
-title="Mon Intelligence Artificielle Française (Voix + Clavier) ",
-description="Parle-moi ou écris-moi en français ! Je donne l'heure, la date, je fais des calculs et je te réponds à voix haute.",
+title="Neon-AI mon Intelligence Artificielle Française ",
+description="Parle-moi ou écris-moi ! Je cherche des définitions sur Internet, je donne l'heure, la date, je calcule et je parle.",
 submit_btn="Envoyer 🚀",
 clear_btn="Effacer 🗑️"
 )
 interfejs.launch(server_name="0.0.0.0", server_port=7860)
-
-
