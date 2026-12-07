@@ -234,30 +234,93 @@ def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
     odpowiedz = odpowiedz_ai(pytanie_uzytkownika)
     return f"{ikona} {pytanie_uzytkownika}", odpowiedz, gr.Audio(value=generer_voix(odpowiedz), autoplay=uzyto_mikrofonu)
 interfejs = gr.Interface(
-    fn=rozmawiaj,
-    inputs=[
-        gr.Audio(
-            sources=["microphone"],
-            type="filepath",
-            label="Option 1 : Parle au microphone (Enregistrer -> Parler -> Stop)"
-        ),
-        gr.Textbox(
-            label="Option 2 : Poser une question à Neon-AI",
-            placeholder="Pose une question ou cherche une définition en français..."
-        ),
-        gr.Textbox(
-            label="Option 3 (Apprentissage ) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
-            placeholder="Laisse vide pour discuter normalement..."
-        )
-    ],
-    outputs=[
-        gr.Textbox(label="Ta question"),
-        gr.Textbox(label="La Réponse de Neon-AI ", lines=5),
-        gr.Audio(label="Voix de ton IA 🔊")
-    ],
-    title="Bienvenue sur Neon-AI ",
-    submit_btn="Envoyer 🚀",
-    clear_btn="Effacer 🗑️"
-)
+   # Wygląd strony z świecącym neonowym logo układu okresowego (Ne - 10)
+neon_logo_html = """
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 20px;">
+    <div style="
+        width: 140px;
+        height: 140px;
+        background-color: #05050a;
+        border: 3px solid #7b2cbf;
+        border-radius: 16px;
+        box-shadow: 0 0 15px #3a86ff, 0 0 30px #7b2cbf, inset 0 0 15px #3a86ff;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 12px;
+        font-family: 'Segoe UI', Arial, sans-serif;
+        position: relative;
+    ">
+        <div style="
+            font-size: 20px;
+            font-weight: bold;
+            color: #3a86ff;
+            text-shadow: 0 0 8px #3a86ff;
+            text-align: left;
+            line-height: 1;
+        ">10</div>
+        
+        <div style="
+            font-size: 62px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #00f5d4, #3a86ff, #9d4edd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(157, 78, 221, 0.8));
+            text-align: center;
+            line-height: 1;
+        ">Ne</div>
+        
+        <div style="
+            font-size: 13px;
+            letter-spacing: 2px;
+            color: #c77dff;
+            text-shadow: 0 0 6px #9d4edd;
+            text-align: center;
+            font-weight: bold;
+        ">NEON-AI</div>
+    </div>
+    <h1 style="margin-top: 15px; text-align: center;">Bienvenue sur Neon-AI ⚛️</h1>
+</div>
+"""
+
+with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
+    gr.HTML(neon_logo_html)
+    
+    with gr.Row():
+        with gr.Column():
+            wejscie_audio = gr.Audio(
+                sources=["microphone"],
+                type="filepath",
+                label="Option 1 : Parle au microphone (Enregistrer -> Parler -> Stop)"
+            )
+            wejscie_tekst = gr.Textbox(
+                label="Option 2 : Écris ton message (ex: 'qui est Napoléon', 'définition de galaxie', 'quelle heure est-il')",
+                placeholder="Pose une question ou cherche une définition en français..."
+            )
+            wejscie_nauka = gr.Textbox(
+                label="Option 3 (Apprentissage 🧠) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
+                placeholder="Laisse vide pour discuter normalement..."
+            )
+            with gr.Row():
+                btn_wyczysc = gr.Button("Effacer 🗑️")
+                btn_wyslij = gr.Button("Envoyer 🚀", variant="primary")
+                
+        with gr.Column():
+            wyjscie_pytanie = gr.Textbox(label="Poser une question à Neon-AI")
+            wyjscie_odpowiedz = gr.Textbox(label="Réponse de Neon-AI", lines=5)
+            wyjscie_glos = gr.Audio(label="Voix de ton IA 🔊")
+
+    btn_wyslij.click(
+        fn=rozmawiaj,
+        inputs=[wejscie_audio, wejscie_tekst, wejscie_nauka],
+        outputs=[wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
+    )
+    
+    btn_wyczysc.click(
+        fn=lambda: (None, "", "", "", "", None),
+        inputs=None,
+        outputs=[wejscie_audio, wejscie_tekst, wejscie_nauka, wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
+    )
 
 interfejs.launch(server_name="0.0.0.0", server_port=7860)
