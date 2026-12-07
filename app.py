@@ -228,12 +228,12 @@ def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
         else:
             baza_wiedzy[klucz] = [nauka_odpowiedzi.strip()]
         odp = f"Merci ! J'ai appris : {nauka_odpowiedzi.strip()}"
+    odp = f"Merci ! J'ai appris : {nauka_odpowiedzi.strip()}"
         return f"{ikona} {pytanie_uzytkownika}", odp, gr.Audio(value=generer_voix(odp), autoplay=uzyto_mikrofonu)
 
     # 4. Zwrócenie odpowiedzi z dynamicznym autoplay (True dla głosu, False dla klawiatury)
     odpowiedz = odpowiedz_ai(pytanie_uzytkownika)
     return f"{ikona} {pytanie_uzytkownika}", odpowiedz, gr.Audio(value=generer_voix(odpowiedz), autoplay=uzyto_mikrofonu)
-interfejs = gr.Interface(
    # Wygląd strony z świecącym neonowym logo układu okresowego (Ne - 10)
 neon_logo_html = """
 <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 20px;">
@@ -280,7 +280,7 @@ neon_logo_html = """
             font-weight: bold;
         ">NEON-AI</div>
     </div>
-    <h1 style="margin-top: 15px; text-align: center;">Bienvenue sur Neon-AI ⚛️</h1>
+    <h1 style="margin-top: 15px; text-align: center;">Bienvenue sur Neon-AI </h1>
 </div>
 """
 
@@ -307,7 +307,7 @@ with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
                 btn_wyslij = gr.Button("Envoyer 🚀", variant="primary")
                 
         with gr.Column():
-            wyjscie_pytanie = gr.Textbox(label="Poser une question à Neon-AI")
+            wyjscie_pytanie = gr.Textbox(label="Ta question pour Neon-AI")
             wyjscie_odpowiedz = gr.Textbox(label="Réponse de Neon-AI", lines=5)
             wyjscie_glos = gr.Audio(label="Voix de ton IA 🔊")
 
@@ -324,3 +324,6 @@ with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
     )
 
 interfejs.launch(server_name="0.0.0.0", server_port=7860)
+
+
+  
