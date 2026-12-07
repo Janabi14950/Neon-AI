@@ -228,7 +228,6 @@ def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
         else:
             baza_wiedzy[klucz] = [nauka_odpowiedzi.strip()]
         odp = f"Merci ! J'ai appris : {nauka_odpowiedzi.strip()}"
-    odp = f"Merci ! J'ai appris : {nauka_odpowiedzi.strip()}"
         return f"{ikona} {pytanie_uzytkownika}", odp, gr.Audio(value=generer_voix(odp), autoplay=uzyto_mikrofonu)
 
     # 4. Zwrócenie odpowiedzi z dynamicznym autoplay (True dla głosu, False dla klawiatury)
