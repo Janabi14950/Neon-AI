@@ -238,7 +238,7 @@ gr.Textbox(label="Réponse de ton IA ", lines=5),
 gr.Audio(label="Voix de ton IA 🔊", autoplay=True)
 ],
 title="Neon-AI mon Intelligence Artificielle Française ",
-description="Parle-moi ou écris-moi ! Je cherche des définitions sur Internet, je donne l'heure, la date, je calcule et je parle.",
+description="Parle-moi ou écris-moi ! Je peut chercher des définitions sur Internet, je peut donner l'heure, la date, je peut calcule et je parle.",
 submit_btn="Envoyer 🚀",
 clear_btn="Effacer 🗑️"
 )
