@@ -194,11 +194,17 @@ def odpowiedz_ai(tekst):
 
 def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
     pytanie_uzytkownika = ""
+    uzyto_mikrofonu = False
 
+    # 1. Jeśli wpisano z klawiatury -> autoplay będzie False (cisza, klikasz Play sam)
     if tekst_klawiatura is not None and tekst_klawiatura.strip() != "":
         pytanie_uzytkownika = tekst_klawiatura.strip()
         ikona = "⌨️"
+        uzyto_mikrofonu = False
+
+    # 2. Jeśli użyto mikrofonu -> autoplay będzie True (AI mówi na głos automatycznie)
     elif sciezka_audio is not None:
+        uzyto_mikrofonu = True
         r = sr.Recognizer()
         with sr.AudioFile(sciezka_audio) as source:
             audio = r.record(source)
@@ -207,13 +213,14 @@ def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
             ikona = "🎤"
         except sr.UnknownValueError:
             odp = "Pardon, je n'ai pas bien entendu. Répète s'il te plaît !"
-            return "[Audio incompréhensible]", odp, generer_voix(odp)
+            return "[Audio incompréhensible]", odp, gr.Audio(value=generer_voix(odp), autoplay=True)
         except Exception as e:
             return f"[Erreur : {e}]", "Une erreur est survenue lors du traitement vocal.", None
     else:
         odp = "Écris quelque chose au clavier ou utilise le microphone, puis clique sur Envoyer !"
-        return "Aucune entrée !", odp, generer_voix(odp)
+        return "Aucune entrée !", odp, gr.Audio(value=generer_voix(odp), autoplay=False)
 
+    # 3. Uczenie się nowych odpowiedzi
     if nauka_odpowiedzi is not None and nauka_odpowiedzi.strip() != "":
         klucz = pytanie_uzytkownika.lower()
         if klucz in baza_wiedzy:
@@ -221,12 +228,12 @@ def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
         else:
             baza_wiedzy[klucz] = [nauka_odpowiedzi.strip()]
         odp = f"Merci ! J'ai appris : {nauka_odpowiedzi.strip()}"
-        return f"{ikona} {pytanie_uzytkownika}", odp, generer_voix(odp)
+        return f"{ikona} {pytanie_uzytkownika}", odp, gr.Audio(value=generer_voix(odp), autoplay=uzyto_mikrofonu)
 
+    # 4. Zwrócenie odpowiedzi z dynamicznym autoplay (True dla głosu, False dla klawiatury)
     odpowiedz = odpowiedz_ai(pytanie_uzytkownika)
-    return f"{ikona} {pytanie_uzytkownika}", odpowiedz, generer_voix(odpowiedz)
+    return f"{ikona} {pytanie_uzytkownika}", odpowiedz, gr.Audio(value=generer_voix(odpowiedz), autoplay=uzyto_mikrofonu)
 
-interfejs = gr.Interface(
     fn=rozmawiaj,
     inputs=[
         gr.Audio(
@@ -239,17 +246,16 @@ interfejs = gr.Interface(
             placeholder="Pose une question ou cherche une définition en français..."
         ),
         gr.Textbox(
-            label="Option 3 (Apprentissage 🧠) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
+            label="Option 3 (Apprentissage ) : Si je ne connais pas la réponse, écris-la ici pour me l'apprendre !",
             placeholder="Laisse vide pour discuter normalement..."
         )
     ],
     outputs=[
-        gr.Textbox(label="Ta question (🎤 Voix ou ⌨️ Texte)"),
-        gr.Textbox(label="Réponse de ton IA 🇫🇷📖", lines=5),
-        gr.Audio(label="Voix de ton IA 🔊", autoplay=True)
+        gr.Textbox(label="poser une question à Neon-AI"),
+        gr.Textbox(label="Réponse de Neon-AI ", lines=5),
+        gr.Audio(label="Voix de ton IA 🔊")
     ],
-    title="Mon Intelligence Artificielle Française (Web + Voix + Clavier) 🇫🇷📖",
-    description="Parle-moi ou écris-moi ! Je cherche des définitions sur Internet, je donne l'heure, la date, je calcule et je parle.",
+    title="Bienvenue sur Neon-AI ",
     submit_btn="Envoyer 🚀",
     clear_btn="Effacer 🗑️"
 )
