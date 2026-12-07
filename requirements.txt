@@ -2,3 +2,5 @@ gradio
 SpeechRecognition
 pydub
 gTTS
+requests
+
