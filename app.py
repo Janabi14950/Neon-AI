@@ -242,7 +242,7 @@ interfejs = gr.Interface(
             label="Option 1 : Parle au microphone (Enregistrer -> Parler -> Stop)"
         ),
         gr.Textbox(
-            label="Option 2 : Écris ton message (ex: 'qui est Napoléon', 'définition de galaxie', 'quelle heure est-il')",
+            label="Option 2 : Poser une question à Neon-AI",
             placeholder="Pose une question ou cherche une définition en français..."
         ),
         gr.Textbox(
@@ -251,8 +251,8 @@ interfejs = gr.Interface(
         )
     ],
     outputs=[
-        gr.Textbox(label="poser une question à Neon-AI"),
-        gr.Textbox(label="Réponse de Neon-AI ", lines=5),
+        gr.Textbox(label="Ta question"),
+        gr.Textbox(label="La Réponse de Neon-AI ", lines=5),
         gr.Audio(label="Voix de ton IA 🔊")
     ],
     title="Bienvenue sur Neon-AI ",
