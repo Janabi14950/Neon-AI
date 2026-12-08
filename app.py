@@ -193,16 +193,14 @@ def odpowiedz_ai(tekst):
     return "Je n'ai pas trouvé de réponse dans mon dictionnaire. Tu peux me l'apprendre dans la case ci-dessous !"
 
 def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
+def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
     pytanie_uzytkownika = ""
     uzyto_mikrofonu = False
 
-    # 1. Jeśli wpisano z klawiatury -> autoplay będzie False (cisza, klikasz Play sam)
     if tekst_klawiatura is not None and tekst_klawiatura.strip() != "":
         pytanie_uzytkownika = tekst_klawiatura.strip()
         ikona = "⌨️"
         uzyto_mikrofonu = False
-
-    # 2. Jeśli użyto mikrofonu -> autoplay będzie True (AI mówi na głos automatycznie)
     elif sciezka_audio is not None:
         uzyto_mikrofonu = True
         r = sr.Recognizer()
@@ -220,7 +218,6 @@ def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
         odp = "Écris quelque chose au clavier ou utilise le microphone, puis clique sur Envoyer !"
         return "Aucune entrée !", odp, gr.Audio(value=generer_voix(odp), autoplay=False)
 
-    # 3. Uczenie się nowych odpowiedzi
     if nauka_odpowiedzi is not None and nauka_odpowiedzi.strip() != "":
         klucz = pytanie_uzytkownika.lower()
         if klucz in baza_wiedzy:
@@ -230,63 +227,10 @@ def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
         odp = f"Merci ! J'ai appris : {nauka_odpowiedzi.strip()}"
         return f"{ikona} {pytanie_uzytkownika}", odp, gr.Audio(value=generer_voix(odp), autoplay=uzyto_mikrofonu)
 
-    # 4. Zwrócenie odpowiedzi z dynamicznym autoplay (True dla głosu, False dla klawiatury)
     odpowiedz = odpowiedz_ai(pytanie_uzytkownika)
     return f"{ikona} {pytanie_uzytkownika}", odpowiedz, gr.Audio(value=generer_voix(odpowiedz), autoplay=uzyto_mikrofonu)
-   # Wygląd strony z świecącym neonowym logo układu okresowego (Ne - 10)
-neon_logo_html = """
-<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 20px;">
-    <div style="
-        width: 140px;
-        height: 140px;
-        background-color: #05050a;
-        border: 3px solid #7b2cbf;
-        border-radius: 16px;
-        box-shadow: 0 0 15px #3a86ff, 0 0 30px #7b2cbf, inset 0 0 15px #3a86ff;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        padding: 12px;
-        font-family: 'Segoe UI', Arial, sans-serif;
-        position: relative;
-    ">
-        <div style="
-            font-size: 20px;
-            font-weight: bold;
-            color: #3a86ff;
-            text-shadow: 0 0 8px #3a86ff;
-            text-align: left;
-            line-height: 1;
-        ">10</div>
-        
-        <div style="
-            font-size: 62px;
-            font-weight: 900;
-            background: linear-gradient(135deg, #00f5d4, #3a86ff, #9d4edd);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 0 10px rgba(157, 78, 221, 0.8));
-            text-align: center;
-            line-height: 1;
-        ">Ne</div>
-        
-        <div style="
-            font-size: 13px;
-            letter-spacing: 2px;
-            color: #c77dff;
-            text-shadow: 0 0 6px #9d4edd;
-            text-align: center;
-            font-weight: bold;
-        ">NEON-AI</div>
-    </div>
-    <h1 style="margin-top: 15px; text-align: center;">Bienvenue sur Neon-AI </h1>
-</div>
-"""
 
-with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
-    gr.HTML(neon_logo_html)
-    
-   neon_logo_html = """
+# Logo Neon-AI na stronie
 neon_logo_html = """
 <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 20px;">
     <div style="
@@ -315,12 +259,8 @@ neon_logo_html = """
 </div>
 """
 
-"""
-
 def rozmawiaj_z_ustawieniami(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi, zapisane_ustawienia):
     pytanie_uzytkownika, odpowiedz, audio_wynik = rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi)
-    
-    # Sprawdzenie zapisanego trybu głosu z pamięci przeglądarki
     tryb_glosu = zapisane_ustawienia.get("tryb_glosu", "micro_uniquement")
     
     if audio_wynik is not None and hasattr(audio_wynik, "value"):
@@ -342,13 +282,11 @@ def wczytaj_ustawienia(zapisane_ustawienia):
     )
 
 with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
-    # Pamięć przeglądarki (przetrwa odświeżenie strony F5 i uśpienie serwera)
     pamiec_przegladarki = gr.BrowserState({"tryb_glosu": "micro_uniquement", "imie": ""})
     
     gr.HTML(neon_logo_html)
     
     with gr.Tabs():
-        # ZAKŁADKA 1: Rozmowa z AI
         with gr.Tab("Discussion 💬"):
             with gr.Row():
                 with gr.Column():
@@ -374,7 +312,6 @@ with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
                     wyjscie_odpowiedz = gr.Textbox(label="Réponse de Neon-AI", lines=5)
                     wyjscie_glos = gr.Audio(label="Voix de ton IA 🔊")
 
-        # ZAKŁADKA 2: Ustawienia (zapisywane na stałe w przeglądarce)
         with gr.Tab("Paramètres ⚙️"):
             wybor_glosu = gr.Radio(
                 choices=[
@@ -389,21 +326,18 @@ with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
             btn_zapisz = gr.Button("Enregistrer les paramètres 💾", variant="primary")
             status_zapisu = gr.Markdown("")
 
-    # Wczytanie zapisanych ustawień przy każdym otwarciu lub odświeżeniu strony
     interfejs.load(
         fn=wczytaj_ustawienia,
         inputs=[pamiec_przegladarki],
         outputs=[wybor_glosu, pole_imie]
     )
 
-    # Zapisanie ustawień po kliknięciu przycisku
     btn_zapisz.click(
         fn=zapisz_ustawienia,
         inputs=[wybor_glosu, pole_imie],
         outputs=[pamiec_przegladarki, status_zapisu]
     )
 
-    # Obsługa rozmowy z uwzględnieniem zapisanych ustawień
     btn_wyslij.click(
         fn=rozmawiaj_z_ustawieniami,
         inputs=[wejscie_audio, wejscie_tekst, wejscie_nauka, pamiec_przegladarki],
@@ -414,40 +348,9 @@ with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
         fn=lambda: (None, "", "", "", "", None),
         inputs=None,
         outputs=[wejscie_audio, wejscie_tekst, wejscie_nauka, wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
-    )
-       inputs=[wybor_glosu, pole_imie],
-        outputs=[pamiec_przegladarki, status_zapisu]
     )
 
-    # Obsługa rozmowy z uwzględnieniem zapisanych ustawień
-    btn_wyslij.click(
-        fn=rozmawiaj_z_ustawieniami,
-        inputs=[wejscie_audio, wejscie_tekst, wejscie_nauka, pamiec_przegladarki],
-        outputs=[wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
-    )
-    
-    btn_wyczysc.click(
-        fn=lambda: (None, "", "", "", "", None),
-        inputs=None,
-        outputs=[wejscie_audio, wejscie_tekst, wejscie_nauka, wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
-    )
-       inputs=[wybor_glosu, pole_imie],
-        outputs=[pamiec_przegladarki, status_zapisu]
-    )
-
-    # Obsługa rozmowy z uwzględnieniem zapisanych ustawień
-    btn_wyslij.click(
-        fn=rozmawiaj_z_ustawieniami,
-        inputs=[wejscie_audio, wejscie_tekst, wejscie_nauka, pamiec_przegladarki],
-        outputs=[wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
-    )
-    
-    btn_wyczysc.click(
-        fn=lambda: (None, "", "", "", "", None),
-        inputs=None,
-        outputs=[wejscie_audio, wejscie_tekst, wejscie_nauka, wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
-    )
-# Generowanie oficjalnej ikony aplikacji (favicon) dla przeglądarki Edge i ekranu głównego
+# Generowanie oficjalnej ikony aplikacji (favicon) dla przeglądarki Edge
 ikona_svg = """<svg xmlns="http://w3.org" viewBox="0 0 256 256">
   <defs>
     <linearGradient id="neonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -469,6 +372,7 @@ ikona_svg = """<svg xmlns="http://w3.org" viewBox="0 0 256 256">
 
 with open("favicon.svg", "w", encoding="utf-8") as f:
     f.write(ikona_svg)
-interfejs.launch(server_name="0.0.0.0", server_port=7860)
+
+interfejs.launch(server_name="0.0.0.0", server_port=7860, favicon_path="favicon.svg")
 
 
