@@ -178,7 +178,78 @@ def odpowiedz_ai(tekst):
     if re.match(r'^[\d\s\+\-\*\/\(\)\.]+$', tekst_mat) and any(char.isdigit() for char in tekst_mat):
         try:
             wynik = eval(tekst_mat)
-return f"C'est facile ! Le résultat est {wynik}."
+            return f"C'est facile ! Le résultat est {wynik}."
+        except:
+            pass
+
+    # 6A. Szukanie dokładne w bazie wiedzy
+    mapa_kluczy = {usun_akcenty(k): k for k in baza_wiedzy}
+    for klucz_bez_akc, oryginalny_klucz in mapa_kluczy.items():
+        if klucz_bez_akc in tekst_bez_akcentow:
+            return random.choice(baza_wiedzy[oryginalny_klucz])
+
+    # 6B. Szukanie przybliżone (błędy ortograficzne i literówki)
+    wszystkie_klucze_bez_akc = list(mapa_kluczy.keys())
+    for slowo in slowa_uzytkownika:
+        if len(slowo) >= 4:
+            dopasowania = difflib.get_close_matches(slowo, wszystkie_klucze_bez_akc, n=1, cutoff=0.75)
+            if dopasowania:
+                oryginalny_klucz = mapa_kluczy[dopasowania[0]]
+                return random.choice(baza_wiedzy[oryginalny_klucz])
+
+    # 7. Przeszukiwanie encyklopedii internetowej
+    wynik_web = rechercher_definition_web(tekst)
+    if wynik_web:
+        return wynik_web
+            
+    return "Désolé, je n'ai pas trouvé d'information à ce sujet. Essaie de reformuler ta question ou demande-moi une blague, l'heure ou un calcul !"
+
+def rozmawiaj(sciezka_audio, tekst_klawiatura, zapisane_ustawienia):
+    pytanie_uzytkownika = ""
+    uzyto_mikrofonu = False
+
+    if tekst_klawiatura is not None and tekst_klawiatura.strip() != "":
+        pytanie_uzytkownika = tekst_klawiatura.strip()
+        ikona = "⌨️"
+        uzyto_mikrofonu = False
+    elif sciezka_audio is not None:
+        uzyto_mikrofonu = True
+        r = sr.Recognizer()
+        with sr.AudioFile(sciezka_audio) as source:
+            audio = r.record(source)
+        try:
+            pytanie_uzytkownika = r.recognize_google(audio, language="fr-FR")
+            ikona = "🎤"
+        except sr.UnknownValueError:
+            odp = "Pardon, je n'ai pas bien entendu. Répète s'il te plaît !"
+            return "[Audio incompréhensible]", odp, gr.Audio(value=generer_voix(odp), autoplay=True)
+        except Exception as e:
+            return f"[Erreur : {e}]", "Une erreur est survenue lors du traitement vocal.", None
+    else:
+        odp = "Écris quelque chose au clavier ou utilise le microphone, puis clique sur Envoyer !"
+        return "Aucune entrée !", odp, gr.Audio(value=generer_voix(odp), autoplay=False)
+
+    odpowiedz = odpowiedz_ai(pytanie_uzytkownika)
+    
+    # Dodanie imienia użytkownika jeśli zostało zapisane w ustawieniach
+    imie = zapisane_ustawienia.get("imie", "").strip()
+    if imie and any(powitanie in pytanie_uzytkownika.lower() for powitanie in ["bonjour", "salut", "bonsoir", "bonjor"]):
+        odpowiedz = f"{odpowiedz[:-1]}, {imie} !"
+
+    # Kontrola automatycznego czytania na głos z ustawień
+    tryb_glosu = zapisane_ustawienia.get("tryb_glosu", "micro_uniquement")
+    if tryb_glosu == "toujours":
+        czy_autoplay = True
+    elif tryb_glosu == "jamais":
+        czy_autoplay = False
+    else:
+        czy_autoplay = uzyto_mikrofonu
+
+    return f"{ikona} {pytanie_uzytkownika}", odpowiedz, gr.Audio(value=generer_voix(odpowiedz), autoplay=czy_autoplay)
+
+def generer_image_ai(opis_francais):
+    if not opis_francais or opis_francais.strip() == "":
+
 except:
 pass
 # 6A. Szukanie dokładne w bazie wiedzy
@@ -237,111 +308,141 @@ else:
 czy_autoplay = uzyto_mikrofonu
 return f"{ikona} {pytanie_uzytkownika}", odpowiedz, gr.Audio(value=generer_voix(odpowiedz), autoplay=czy_autoplay)
 def generer_image_ai(opis_francais):
-if not opis_francais or opis_francais.strip() == "":
-return None
-try:
-zapytanie_url = requests.utils.quote(opis_francais.strip())
-seed = random.randint(1, 999999)
-domena_img = "https://" + "image.pollinations.ai"
-url = f"{domena_img}/prompt/{zapytanie_url}?width=768&height=768&seed={seed}&nologo=true"
-odpowiedz = requests.get(url, timeout=30)
-if odpowiedz.status_code == 200:
-return Image.open(BytesIO(odpowiedz.content))
-except Exception:
-pass
-return None
+    if not opis_francais or opis_francais.strip() == "":
+        return None
+    try:
+        zapytanie_url = requests.utils.quote(opis_francais.strip())
+        seed = random.randint(1, 999999)
+        domena_img = "https://" + "image.pollinations.ai"
+        url = f"{domena_img}/prompt/{zapytanie_url}?width=768&height=768&seed={seed}&nologo=true"
+        odpowiedz = requests.get(url, timeout=30)
+        if odpowiedz.status_code == 200:
+            return Image.open(BytesIO(odpowiedz.content))
+    except Exception:
+        pass
+    return None
+
 def zapisz_ustawienia(tryb_glosu, imie):
-nowe_ustawienia = {"tryb_glosu": tryb_glosu, "imie": imie}
-return nowe_ustawienia, "✅ Paramètres enregistrés dans ton navigateur !"
+    nowe_ustawienia = {"tryb_glosu": tryb_glosu, "imie": imie}
+    return nowe_ustawienia, "✅ Paramètres enregistrés dans ton navigateur !"
+
 def wczytaj_ustawienia(zapisane_ustawienia):
-return (
-zapisane_ustawienia.get("tryb_glosu", "micro_uniquement"),
-zapisane_ustawienia.get("imie", "")
-)
+    return (
+        zapisane_ustawienia.get("tryb_glosu", "micro_uniquement"),
+        zapisane_ustawienia.get("imie", "")
+    )
+
 neon_logo_html = """
-
-
-Neon-AI
-
-Bienvenue sur Neon-AI ⚛️
-
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 20px;">
+    <div style="
+        background-color: #05050a;
+        border: 3px solid #7b2cbf;
+        border-radius: 18px;
+        box-shadow: 0 0 15px #3a86ff, 0 0 30px #7b2cbf, inset 0 0 15px #3a86ff;
+        padding: 22px 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Segoe UI', Arial, sans-serif;
+    ">
+        <div style="
+            font-size: 46px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #00f5d4, #3a86ff, #9d4edd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(157, 78, 221, 0.8));
+            line-height: 1.1;
+        ">Neon-AI</div>
+    </div>
+    <h1 style="margin-top: 15px; text-align: center;">Bienvenue sur Neon-AI ⚛️</h1>
+</div>
 """
+
 with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
-pamiec_przegladarki = gr.BrowserState({"tryb_glosu": "micro_uniquement", "imie": ""})
-gr.HTML(neon_logo_html)
-with gr.Tabs():
-with gr.Tab("Discussion 💬"):
-with gr.Row():
-with gr.Column():
-wejscie_audio = gr.Audio(
-sources=["microphone"],
-type="filepath",
-label="Option 1 : Parle au microphone (Enregistrer -> Parler -> Stop)"
-)
-wejscie_tekst = gr.Textbox(
-label="Option 2 : Écris ton message",
-placeholder="Pose une question, demande l'heure, un calcul ou une définition..."
-)
-with gr.Row():
-btn_wyczysc = gr.Button("Effacer 🗑️")
-btn_wyslij = gr.Button("Envoyer 🚀", variant="primary")
-with gr.Column():
-wyjscie_pytanie = gr.Textbox(label="Ta question pour Neon-AI")
-wyjscie_odpowiedz = gr.Textbox(label="Réponse de Neon-AI", lines=5)
-wyjscie_glos = gr.Audio(label="Voix de ton IA 🔊")
-with gr.Tab("Images 🎨"):
-opis_obrazu = gr.Textbox(
-label="Décris l'image que tu veux créer (en français)",
-placeholder="Ex: Un robot futuriste dans l'espace, style néon bleu et violet..."
-)
-btn_generuj_obraz = gr.Button("Générer l'image ✨", variant="primary")
-wynik_obraz = gr.Image(label="Image créée par Neon-AI 🎨", type="pil")
-with gr.Tab("Paramètres ⚙️"):
-wybor_glosu = gr.Radio(
-choices=[
-("Uniquement quand je parle au micro", "micro_uniquement"),
-("Toujours lire les réponses à voix haute", "toujours"),
-("Jamais (je clique moi-même sur Play)", "jamais")
-],
-value="micro_uniquement",
-label="Lecture automatique de la voix de Neon-AI 🔊"
-)
-pole_imie = gr.Textbox(label="Ton prénom (optionnel)", placeholder="Ex: Alex")
-btn_zapisz = gr.Button("Enregistrer les paramètres 💾", variant="primary")
-status_zapisu = gr.Markdown("")
-interfejs.load(
-fn=wczytaj_ustawienia,
-inputs=[pamiec_przegladarki],
-outputs=[wybor_glosu, pole_imie]
-)
-btn_zapisz.click(
-fn=zapisz_ustawienia,
-inputs=[wybor_glosu, pole_imie],
-outputs=[pamiec_przegladarki, status_zapisu]
-)
-btn_generuj_obraz.click(
-fn=generer_image_ai,
-inputs=[opis_obrazu],
-outputs=[wynik_obraz]
-)
-btn_wyslij.click(
-fn=rozmawiaj,
-inputs=[wejscie_audio, wejscie_tekst, pamiec_przegladarki],
-outputs=[wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
-)
-btn_wyczysc.click(
-fn=lambda: (None, "", "", "", None),
-inputs=None,
-outputs=[wejscie_audio, wejscie_tekst, wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
-)
+    pamiec_przegladarki = gr.BrowserState({"tryb_glosu": "micro_uniquement", "imie": ""})
+    
+    gr.HTML(neon_logo_html)
+    
+    with gr.Tabs():
+        with gr.Tab("Discussion 💬"):
+            with gr.Row():
+                with gr.Column():
+                    wejscie_audio = gr.Audio(
+                        sources=["microphone"],
+                        type="filepath",
+                        label="Option 1 : Parle au microphone (Enregistrer -> Parler -> Stop)"
+                    )
+                    wejscie_tekst = gr.Textbox(
+                        label="Option 2 : Écris ton message",
+                        placeholder="Pose une question, demande l'heure, un calcul ou une définition..."
+                    )
+                    with gr.Row():
+                        btn_wyczysc = gr.Button("Effacer 🗑️")
+                        btn_wyslij = gr.Button("Envoyer 🚀", variant="primary")
+                        
+                with gr.Column():
+                    wyjscie_pytanie = gr.Textbox(label="Ta question pour Neon-AI")
+                    wyjscie_odpowiedz = gr.Textbox(label="Réponse de Neon-AI", lines=5)
+                    wyjscie_glos = gr.Audio(label="Voix de ton IA 🔊")
+
+        with gr.Tab("Images 🎨"):
+            opis_obrazu = gr.Textbox(
+                label="Décris l'image que tu veux créer (en français)",
+                placeholder="Ex: Un robot futuriste dans l'espace, style néon bleu et violet..."
+            )
+            btn_generuj_obraz = gr.Button("Générer l'image ✨", variant="primary")
+            wynik_obraz = gr.Image(label="Image créée par Neon-AI 🎨", type="pil")
+
+        with gr.Tab("Paramètres ⚙️"):
+            wybor_glosu = gr.Radio(
+                choices=[
+                    ("Uniquement quand je parle au micro", "micro_uniquement"),
+                    ("Toujours lire les réponses à voix haute", "toujours"),
+                    ("Jamais (je clique moi-même sur Play)", "jamais")
+                ],
+                value="micro_uniquement",
+                label="Lecture automatique de la voix de Neon-AI 🔊"
+            )
+            pole_imie = gr.Textbox(label="Ton prénom (optionnel)", placeholder="Ex: Alex")
+            btn_zapisz = gr.Button("Enregistrer les paramètres 💾", variant="primary")
+            status_zapisu = gr.Markdown("")
+
+    interfejs.load(
+        fn=wczytaj_ustawienia,
+        inputs=[pamiec_przegladarki],
+        outputs=[wybor_glosu, pole_imie]
+    )
+
+    btn_zapisz.click(
+        fn=zapisz_ustawienia,
+        inputs=[wybor_glosu, pole_imie],
+        outputs=[pamiec_przegladarki, status_zapisu]
+    )
+
+    btn_generuj_obraz.click(
+        fn=generer_image_ai,
+        inputs=[opis_obrazu],
+        outputs=[wynik_obraz]
+    )
+
+    btn_wyslij.click(
+        fn=rozmawiaj,
+        inputs=[wejscie_audio, wejscie_tekst, pamiec_przegladarki],
+        outputs=[wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
+    )
+    
+    btn_wyczysc.click(
+        fn=lambda: (None, "", "", "", None),
+        inputs=None,
+        outputs=[wejscie_audio, wejscie_tekst, wyjscie_pytanie, wyjscie_odpowiedz, wyjscie_glos]
+    )
+
 xmlns_link = "http://" + "www.w3.org/2000/svg"
 ikona_svg = f'<svg xmlns="{xmlns_link}" viewBox="0 0 256 256"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#00f5d4"/><stop offset="50%" stop-color="#3a86ff"/><stop offset="100%" stop-color="#9d4edd"/></linearGradient></defs><rect x="12" y="12" width="232" height="232" rx="44" fill="#05050a" stroke="#7b2cbf" stroke-width="12"/><text x="128" y="142" font-family="Arial, sans-serif" font-weight="900" font-size="50" fill="url(#g)" text-anchor="middle">Neon-AI</text></svg>'
 
 with open("favicon.svg", "w", encoding="utf-8") as f:
     f.write(ikona_svg)
 
-
-"""
-with open("favicon.svg", "w", encoding="utf-8") as f:
-f.write(ikona_svg)
 interfejs.launch(server_name="0.0.0.0", server_port=7860, favicon_path="favicon.svg")
