@@ -231,12 +231,10 @@ def rozmawiaj(sciezka_audio, tekst_klawiatura, zapisane_ustawienia):
 
     odpowiedz = odpowiedz_ai(pytanie_uzytkownika)
     
-    # Dodanie imienia użytkownika jeśli zostało zapisane w ustawieniach
     imie = zapisane_ustawienia.get("imie", "").strip()
     if imie and any(powitanie in pytanie_uzytkownika.lower() for powitanie in ["bonjour", "salut", "bonsoir", "bonjor"]):
         odpowiedz = f"{odpowiedz[:-1]}, {imie} !"
 
-    # Kontrola automatycznego czytania na głos z ustawień
     tryb_glosu = zapisane_ustawienia.get("tryb_glosu", "micro_uniquement")
     if tryb_glosu == "toujours":
         czy_autoplay = True
@@ -247,66 +245,6 @@ def rozmawiaj(sciezka_audio, tekst_klawiatura, zapisane_ustawienia):
 
     return f"{ikona} {pytanie_uzytkownika}", odpowiedz, gr.Audio(value=generer_voix(odpowiedz), autoplay=czy_autoplay)
 
-def generer_image_ai(opis_francais):
-    if not opis_francais or opis_francais.strip() == "":
-
-except:
-pass
-# 6A. Szukanie dokładne w bazie wiedzy
-mapa_kluczy = {usun_akcenty(k): k for k in baza_wiedzy}
-for klucz_bez_akc, oryginalny_klucz in mapa_kluczy.items():
-if klucz_bez_akc in tekst_bez_akcentow:
-return random.choice(baza_wiedzy[oryginalny_klucz])
-# 6B. Szukanie przybliżone (błędy ortograficzne i literówki)
-wszystkie_klucze_bez_akc = list(mapa_kluczy.keys())
-for slowo in slowa_uzytkownika:
-if len(slowo) >= 4:
-dopasowania = difflib.get_close_matches(slowo, wszystkie_klucze_bez_akc, n=1, cutoff=0.75)
-if dopasowania:
-oryginalny_klucz = mapa_kluczy[dopasowania[0]]
-return random.choice(baza_wiedzy[oryginalny_klucz])
-# 7. Przeszukiwanie encyklopedii internetowej
-wynik_web = rechercher_definition_web(tekst)
-if wynik_web:
-return wynik_web
-return "Désolé, je n'ai pas trouvé d'information à ce sujet. Essaie de reformuler ta question ou demande-moi une blague, l'heure ou un calcul !"
-def rozmawiaj(sciezka_audio, tekst_klawiatura, zapisane_ustawienia):
-pytanie_uzytkownika = ""
-uzyto_mikrofonu = False
-if tekst_klawiatura is not None and tekst_klawiatura.strip() != "":
-pytanie_uzytkownika = tekst_klawiatura.strip()
-ikona = "⌨️"
-uzyto_mikrofonu = False
-elif sciezka_audio is not None:
-uzyto_mikrofonu = True
-r = sr.Recognizer()
-with sr.AudioFile(sciezka_audio) as source:
-audio = r.record(source)
-try:
-pytanie_uzytkownika = r.recognize_google(audio, language="fr-FR")
-ikona = "🎤"
-except sr.UnknownValueError:
-odp = "Pardon, je n'ai pas bien entendu. Répète s'il te plaît !"
-return "[Audio incompréhensible]", odp, gr.Audio(value=generer_voix(odp), autoplay=True)
-except Exception as e:
-return f"[Erreur : {e}]", "Une erreur est survenue lors du traitement vocal.", None
-else:
-odp = "Écris quelque chose au clavier ou utilise le microphone, puis clique sur Envoyer !"
-return "Aucune entrée !", odp, gr.Audio(value=generer_voix(odp), autoplay=False)
-odpowiedz = odpowiedz_ai(pytanie_uzytkownika)
-# Dodanie imienia użytkownika jeśli zostało zapisane w ustawieniach
-imie = zapisane_ustawienia.get("imie", "").strip()
-if imie and any(powitanie in pytanie_uzytkownika.lower() for powitanie in ["bonjour", "salut", "bonsoir", "bonjor"]):
-odpowiedz = f"{odpowiedz[:-1]}, {imie} !"
-# Kontrola automatycznego czytania na głos z ustawień
-tryb_glosu = zapisane_ustawienia.get("tryb_glosu", "micro_uniquement")
-if tryb_glosu == "toujours":
-czy_autoplay = True
-elif tryb_glosu == "jamais":
-czy_autoplay = False
-else:
-czy_autoplay = uzyto_mikrofonu
-return f"{ikona} {pytanie_uzytkownika}", odpowiedz, gr.Audio(value=generer_voix(odpowiedz), autoplay=czy_autoplay)
 def generer_image_ai(opis_francais):
     if not opis_francais or opis_francais.strip() == "":
         return None
