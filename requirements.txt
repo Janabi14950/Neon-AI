@@ -3,4 +3,5 @@ SpeechRecognition
 pydub
 gTTS
 requests
+pillow
 
