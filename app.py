@@ -143,6 +143,23 @@ def generer_voix(tekst_francais):
     plik_audio = "reponse_ia.mp3"
     tts.save(plik_audio)
     return plik_audio
+def zapytaj_llm(pytanie):
+    try:
+        instrukcja = "Tu es Neon-AI, un assistant virtuel intelligent et sympathique. Réponds en français en 2 ou 3 phrases maximum. Question : "
+        pelne_zapytanie = requests.utils.quote(instrukcja + pytanie)
+        domena_tekst = "https://" + "text.pollinations.ai"
+        url = f"{domena_tekst}/{pelne_zapytanie}"
+        res = requests.get(url, timeout=15)
+        if res.status_code == 200 and res.text.strip():
+            return res.text.strip()
+    except Exception:
+        pass
+    return None
+
+def odpowiedz_ai(tekst):
+    tekst_lower = tekst.lower().strip()
+    tekst_bez_akcentow = usun_akcenty(tekst_lower)
+    slowa_uzytkownika = re.findall(r'\w+', tekst_bez_akcentow)
 
 def odpowiedz_ai(tekst):
     tekst_lower = tekst.lower().strip()
@@ -196,11 +213,18 @@ def odpowiedz_ai(tekst):
             if dopasowania:
                 oryginalny_klucz = mapa_kluczy[dopasowania[0]]
                 return random.choice(baza_wiedzy[oryginalny_klucz])
-
     # 7. Przeszukiwanie encyklopedii internetowej
     wynik_web = rechercher_definition_web(tekst)
     if wynik_web:
         return wynik_web
+
+    # 8. Prawdziwy mózg AI (LLM bez rejestracji)
+    odpowiedz_llm = zapytaj_llm(tekst)
+    if odpowiedz_llm:
+        return odpowiedz_llm
+            
+    return "Désolé, je n'ai pas trouvé d'information à ce sujet. Essaie de reformuler ta question ou demande-moi une blague, l'heure ou un calcul !"
+
             
     return "Désolé, je n'ai pas trouvé d'information à ce sujet. Essaie de reformuler ta question ou demande-moi une blague, l'heure ou un calcul !"
 
