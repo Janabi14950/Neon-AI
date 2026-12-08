@@ -331,7 +331,7 @@ with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
                 placeholder="Ex: Un robot futuriste dans l'espace, style néon bleu et violet..."
             )
             btn_generuj_obraz = gr.Button("Générer l'image ✨", variant="primary")
-            wynik_obraz = gr.Image(label="Image créée par Neon-AI 🎨", type="pil")
+            wynik_obraz = gr.Image(label="Image créée par Neon-AI ", type="pil")
 
         with gr.Tab("Paramètres ⚙️"):
             wybor_glosu = gr.Radio(
@@ -341,10 +341,10 @@ with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
                     ("Jamais (je clique moi-même sur Play)", "jamais")
                 ],
                 value="micro_uniquement",
-                label="Lecture automatique de la voix de Neon-AI 🔊"
+                label="Lecture automatique 🔊"
             )
             pole_imie = gr.Textbox(label="Ton prénom (optionnel)", placeholder="Ex: Alex")
-            btn_zapisz = gr.Button("Enregistrer les paramètres 💾", variant="primary")
+            btn_zapisz = gr.Button("Enregistrer les paramètres ", variant="primary")
             status_zapisu = gr.Markdown("")
 
     interfejs.load(
