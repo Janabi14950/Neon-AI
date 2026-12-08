@@ -4,6 +4,9 @@ from gtts import gTTS
 import random
 import re
 import requests
+from PIL import Image
+from io import BytesIO
+
 from datetime import datetime, timezone, timedelta
 
 # Kompletna baza wiedzy po francusku (codzienne rozmowy + żarty + fizyka + kosmos)
@@ -229,6 +232,19 @@ def rozmawiaj(sciezka_audio, tekst_klawiatura, nauka_odpowiedzi):
 
     odpowiedz = odpowiedz_ai(pytanie_uzytkownika)
     return f"{ikona} {pytanie_uzytkownika}", odpowiedz, gr.Audio(value=generer_voix(odpowiedz), autoplay=uzyto_mikrofonu)
+def generer_image_ai(opis_francais):
+    if not opis_francais or opis_francais.strip() == "":
+        return None
+    try:
+        zapytanie_url = requests.utils.quote(opis_francais.strip())
+        seed = random.randint(1, 999999)
+        url = "https://" + f"image.pollinations.ai/prompt/{zapytanie_url}?width=768&height=768&seed={seed}&nologo=true"
+        odpowiedz = requests.get(url, timeout=30)
+        if odpowiedz.status_code == 200:
+            return Image.open(BytesIO(odpowiedz.content))
+    except Exception:
+        pass
+    return None
 
 # Logo Neon-AI na stronie
 neon_logo_html = """
@@ -304,6 +320,7 @@ with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
                         placeholder="Laisse vide pour discuter normalement..."
                     )
                     with gr.Row():
+                                           with gr.Row():
                         btn_wyczysc = gr.Button("Effacer 🗑️")
                         btn_wyslij = gr.Button("Envoyer 🚀", variant="primary")
                         
@@ -326,6 +343,14 @@ with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
             btn_zapisz = gr.Button("Enregistrer les paramètres 💾", variant="primary")
             status_zapisu = gr.Markdown("")
 
+        with gr.Tab("Images 🎨"):
+            opis_obrazu = gr.Textbox(
+                label="Décris l'image que tu veux créer (en français)",
+                placeholder="Ex: Un robot futuriste dans l'espace, style néon bleu et violet..."
+            )
+            btn_generuj_obraz = gr.Button("Générer l'image ✨", variant="primary")
+            wynik_obraz = gr.Image(label="Image créée par Neon-AI 🎨", type="pil")
+
     interfejs.load(
         fn=wczytaj_ustawienia,
         inputs=[pamiec_przegladarki],
@@ -336,6 +361,12 @@ with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
         fn=zapisz_ustawienia,
         inputs=[wybor_glosu, pole_imie],
         outputs=[pamiec_przegladarki, status_zapisu]
+    )
+
+    btn_generuj_obraz.click(
+        fn=generer_image_ai,
+        inputs=[opis_obrazu],
+        outputs=[wynik_obraz]
     )
 
     btn_wyslij.click(
@@ -351,7 +382,8 @@ with gr.Blocks(theme=gr.themes.Soft()) as interfejs:
     )
 
 # Generowanie oficjalnej ikony aplikacji (favicon) dla przeglądarki Edge
-ikona_svg = """<svg xmlns="http://w3.org" viewBox="0 0 256 256">
+xmlns_link = "http://" + "www.w3.org/2000/svg"
+ikona_svg = f"""<svg xmlns="{xmlns_link}" viewBox="0 0 256 256">
   <defs>
     <linearGradient id="neonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#00f5d4"/>
@@ -372,7 +404,4 @@ ikona_svg = """<svg xmlns="http://w3.org" viewBox="0 0 256 256">
 
 with open("favicon.svg", "w", encoding="utf-8") as f:
     f.write(ikona_svg)
-
-interfejs.launch(server_name="0.0.0.0", server_port=7860, favicon_path="favicon.svg")
-
 
